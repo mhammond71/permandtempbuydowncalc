@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loan Interest and Buydown Comparison</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--mut:#5d6677;--line:#d9dee7;--a:#c2410c;--b:#1d4ed8;--good:#15803d;--accent:#1f3864;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111520;--card:#1a2030;--ink:#e8ecf4;--mut:#9aa4b8;--line:#2d3650;--a:#fb923c;--b:#6ea8fe;--good:#4ade80;--accent:#8fb0e8}}
+:root[data-theme="dark"]{--bg:#111520;--card:#1a2030;--ink:#e8ecf4;--mut:#9aa4b8;--line:#2d3650;--a:#fb923c;--b:#6ea8fe;--good:#4ade80;--accent:#8fb0e8}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,Helvetica,sans-serif}
+main{max-width:980px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px;color:var(--accent)}
+.sub{color:var(--mut);margin:0 0 18px;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 10px}
+.a h2{color:var(--a)}.b h2{color:var(--b)}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;padding:8px 10px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:700}
+tr.hl td{font-weight:700;background:rgba(31,56,100,.08)}
+.big{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi small{color:var(--mut);display:block;font-size:12px}
+.kpi b{font-size:22px}
+.note{font-size:12px;color:var(--mut);margin:8px 0 0}
+.good{color:var(--good)}
+svg{width:100%;height:auto;display:block}
+@media(max-width:700px){.grid,.big{grid-template-columns:1fr}.kpi b{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Loan Interest and Buydown Comparison</h1>
+<p class="sub">Compare total interest over the life of two loans, with a temporary rate buydown on Loan B.</p>
+
+<div class="grid">
+ <section class="card a"><h2>Loan A (no buydown)</h2>
+  <label for="aAmt">Loan amount ($)</label><input id="aAmt" type="number" value="505000" step="1000" min="0">
+  <label for="aRate">Interest rate (%)</label><input id="aRate" type="number" value="7.5" step="0.125" min="0">
+ </section>
+ <section class="card b"><h2>Loan B (with buydown)</h2>
+  <label for="bAmt">Loan amount ($)</label><input id="bAmt" type="number" value="525000" step="1000" min="0">
+  <label for="bRate">Note rate (%)</label><input id="bRate" type="number" value="6.5" step="0.125" min="0">
+  <label for="bd">Buydown type</label>
+  <select id="bd">
+   <option value="3-2-1">3-2-1 buydown (note rate minus 3, 2, 1 points)</option>
+   <option value="2-1" selected>2-1 buydown (note rate minus 2, 1 points)</option>
+   <option value="1-0">1-0 buydown (note rate minus 1 point in Year 1)</option>
+  </select>
+  <label for="permCost">Permanent buydown cost ($), such as discount points paid to lower the rate</label>
+  <input id="permCost" type="number" value="0" step="500" min="0">
+  <p class="note" id="pts"></p>
+ </section>
+</div>
+<section class="card"><label for="term" style="margin-top:0">Loan term for both loans</label>
+ <select id="term"><option value="30" selected>30 years</option><option value="25">25 years</option><option value="20">20 years</option><option value="15">15 years</option></select>
+</section>
+
+<div class="big" id="kpis"></div>
+
+<section class="card"><h2>Rate and payment by year</h2>
+ <div class="scroll"><table id="byYear"></table></div>
+ <p class="note">Interest accrues each month at that year’s rate. The payment is recalculated over the remaining term whenever the rate changes.</p>
+</section>
+
+<section class="card"><h2>Results</h2>
+ <div class="scroll"><table id="results"></table></div>
+</section>
+
+<section class="card"><h2>Standard buydown view (Loan B)</h2>
+ <div class="scroll"><table id="std"></table></div>
+ <p class="note">In a typical buydown the loan amortizes at the note rate, and a subsidy fund (often a seller, builder or lender credit) covers the payment gap in the early years. Whoever funds the subsidy bears that cost. If the borrower pays for it, add it to the cost of Loan B.</p>
+</section>
+
+<section class="card"><h2>Cumulative interest paid</h2>
+ <svg id="chart" viewBox="0 0 640 260" role="img" aria-label="Cumulative interest over time for Loan A and Loan B"></svg>
+</section>
+
+<p class="note">Principal and interest only. Taxes, insurance, PMI, fees and extra principal payments are not included. This is an illustration, not a loan offer.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const BD={'3-2-1':[3,2,1],'2-1':[2,1],'1-0':[1]};
+const m0=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const m2=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:2,maximumFractionDigits:2});
+const pc=n=>n.toFixed(3).replace(/0$/,'')+'%';
+const rateFor=(note,steps,y)=>y<=steps.length?Math.max(0,note-steps[y-1]):note;
+const pmt=(P,r,k)=>r?P*r/(1-Math.pow(1+r,-k)):P/k;
+
+function sim(P,note,steps,years){
+  const n=years*12;let bal=P,tot=0;const cum=[],pay={},intY={},balY={};
+  for(let m=1;m<=n;m++){
+    const y=Math.ceil(m/12),r=rateFor(note,steps,y)/100/12;
+    const p=pmt(bal,r,n-m+1),i=bal*r;
+    tot+=i;bal-=p-i;cum.push(tot);
+    if(m%12===1)pay[y]=p;
+    intY[y]=(intY[y]||0)+i;balY[y]=bal;
+  }
+  return{tot,cum,pay,intY,balY,paid:tot+P};
+}
+
+function render(){
+  const aP=+$('aAmt').value||0,aR=+$('aRate').value||0;
+  const bP=+$('bAmt').value||0,bR=+$('bRate').value||0;
+  const years=+$('term').value,steps=BD[$('bd').value],ns=steps.length;
+  const A=sim(aP,aR,[],years),B=sim(bP,bR,steps,years);
+  const cost=Math.max(0,+$('permCost').value||0);
+  const diff=B.tot+cost-A.tot;
+  $('pts').textContent=bP&&cost?`That’s ${(cost/bP*100).toFixed(2)} points on Loan B’s amount. It is added to Loan B’s total cost.`:'';
+
+  $('kpis').innerHTML=
+   `<div class="kpi"><small>Loan A total interest</small><b style="color:var(--a)">${m0(A.tot)}</b></div>`+
+   `<div class="kpi"><small>Loan B interest + buydown cost</small><b style="color:var(--b)">${m0(B.tot+cost)}</b></div>`+
+   `<div class="kpi"><small>${diff<0?'Loan B costs less by':'Loan B costs more by'}</small><b class="${diff<0?'good':''}">${m0(Math.abs(diff))}</b></div>`;
+
+  const show=Math.min(4,years);let rows='';
+  for(let y=1;y<=show;y++){
+    const lab=y<show?`Year ${y}`:(y<years?`Year ${y} and later`:`Year ${y}`);
+    rows+=`<tr><td>${lab}</td><td>${pc(aR)}</td><td>${m2(A.pay[y])}</td><td>${pc(rateFor(bR,steps,y))}</td><td>${m2(B.pay[y])}</td></tr>`;
+  }
+  $('byYear').innerHTML=`<tr><th>Period</th><th>Loan A rate</th><th>Loan A payment</th><th>Loan B rate</th><th>Loan B payment</th></tr>${rows}`;
+
+  const sumI=(o,k)=>{let s=0;for(let y=1;y<=k;y++)s+=o[y]||0;return s};
+  const line=(l,a,b,f,c)=>`<tr${c?' class="hl"':''}><td>${l}</td><td>${f(a)}</td><td>${f(b)}</td><td>${f(b-a)}</td></tr>`;
+  $('results').innerHTML=`<tr><th>Measure</th><th>Loan A</th><th>Loan B</th><th>Difference (B − A)</th></tr>`+
+   line(`Interest paid in first ${ns} year${ns>1?'s':''}`,sumI(A.intY,ns),sumI(B.intY,ns),m0)+
+   line(`Balance after ${ns} year${ns>1?'s':''}`,A.balY[ns],B.balY[ns],m0)+
+   line('Total interest over the loan',A.tot,B.tot,m0)+
+   line('Permanent buydown cost (paid up front)',0,cost,m0)+
+   line('Total cost (interest + buydown cost)',A.tot,B.tot+cost,m0,true)+
+   line('Total of all payments',A.paid,B.paid,m0);
+
+  const full=pmt(bP,bR/100/12,years*12);
+  let sub=0,sr='';
+  steps.forEach((s,i)=>{
+    const rr=Math.max(0,bR-s),red=pmt(bP,rr/100/12,years*12);
+    sub+=12*(full-red);
+    sr+=`<tr><td>Reduced payment, Year ${i+1} (${pc(rr)})</td><td>${m2(red)}</td></tr>`;
+  });
+  const acc=full*years*12-bP,net=acc-sub;
+  $('std').innerHTML=`<tr><th>Measure</th><th>Loan B</th></tr>`+
+   `<tr><td>Full payment at note rate (${pc(bR)})</td><td>${m2(full)}</td></tr>`+sr+
+   `<tr><td>Total buydown subsidy</td><td>${m0(sub)}</td></tr>`+
+   `<tr><td>Total interest accrued at note rate</td><td>${m0(acc)}</td></tr>`+
+   `<tr class="hl"><td>Interest net of the subsidy</td><td>${m0(net)}</td></tr>`+
+   `<tr><td>Difference vs. Loan A total interest</td><td>${m0(net-A.tot)}</td></tr>`+
+   `<tr><td>Interest net of subsidy + permanent buydown cost</td><td>${m0(net+cost)}</td></tr>`+
+   `<tr class="hl"><td>Difference vs. Loan A total interest, with buydown cost</td><td>${m0(net+cost-A.tot)}</td></tr>`;
+
+  drawChart(A.cum,B.cum,years);
+}
+
+function drawChart(ca,cb,years){
+  const W=640,H=260,L=64,R=14,T=14,Bm=36,mx=Math.max(ca[ca.length-1],cb[cb.length-1],1);
+  const x=m=>L+(m/(years*12))*(W-L-R),y=v=>T+(1-v/mx)*(H-T-Bm);
+  const path=c=>c.map((v,i)=>(i?'L':'M')+x(i+1).toFixed(1)+' '+y(v).toFixed(1)).join('');
+  let g='';
+  for(let i=0;i<=4;i++){
+    const v=mx*i/4,yy=y(v);
+    g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--line)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="11" fill="var(--mut)">$${Math.round(v/1000)}k</text>`;
+  }
+  const step=years>20?5:years>10?5:3;
+  for(let t=0;t<=years;t+=step){
+    g+=`<text x="${x(t*12)}" y="${H-Bm+16}" text-anchor="middle" font-size="11" fill="var(--mut)">${t}</text>`;
+  }
+  g+=`<text x="${(L+W-R)/2}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mut)">Years</text>`;
+  g+=`<path d="${path(ca)}" fill="none" stroke="var(--a)" stroke-width="2.5"/><path d="${path(cb)}" fill="none" stroke="var(--b)" stroke-width="2.5"/>`;
+  g+=`<rect x="${L+10}" y="${T+4}" width="12" height="3" fill="var(--a)"/><text x="${L+28}" y="${T+9}" font-size="12" fill="var(--ink)">Loan A</text>`;
+  g+=`<rect x="${L+90}" y="${T+4}" width="12" height="3" fill="var(--b)"/><text x="${L+108}" y="${T+9}" font-size="12" fill="var(--ink)">Loan B</text>`;
+  $('chart').innerHTML=g;
+}
+
+['aAmt','aRate','bAmt','bRate','bd','term','permCost'].forEach(id=>$(id).addEventListener('input',render));
+render();
+</script>
+</body>
+</html>
