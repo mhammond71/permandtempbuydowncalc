@@ -167,7 +167,7 @@ function render(){
   const acc=full*years*12-bP,net=acc-sub;
   $('std').innerHTML=`<tr><th>Measure</th><th>Loan B</th></tr>`+
    `<tr><td>Full payment at note rate (${pc(bR)})</td><td>${m2(full)}</td></tr>`+sr+
-   `<tr><td>Total buydown subsidy</td><td>${m0(sub)}</td></tr>`+
+   `<tr><td>Total buydown subsidy</td><td style="color:var(--a)">${m0(sub)}</td></tr>`+
    `<tr><td>Total interest accrued at note rate</td><td>${m0(acc)}</td></tr>`+
    `<tr class="hl"><td>Interest net of the subsidy</td><td>${m0(net)}</td></tr>`+
    `<tr><td>Difference vs. Loan A total interest</td><td>${m0(net-A.tot)}</td></tr>`+
