@@ -172,7 +172,7 @@ function render(){
    `<tr class="hl"><td>Interest net of the subsidy</td><td>${m0(net)}</td></tr>`+
    `<tr><td>Difference vs. Loan A total interest</td><td>${m0(net-A.tot)}</td></tr>`+
    `<tr><td>Interest net of subsidy + permanent buydown cost</td><td>${m0(net+cost)}</td></tr>`+
-   `<tr class="hl"><td>Difference vs. Loan A total interest, with buydown cost</td><td style="color:var(--b)">${m0(net+cost-A.tot)}</td></tr>`;
+   `<tr class="hl"><td>Difference vs. Loan A total interest, with buydown cost</td><td style="color:var(--a)">${m0(net+cost-A.tot)}</td></tr>`;
 
   drawChart(A.cum,B.cum,years);
 }
